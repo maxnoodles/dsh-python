@@ -10,7 +10,7 @@ from practice.session_jsonl import load_session, session_jsonl_plugin
 TIMEOUT = 2
 
 
-async def observe_fanout(output_dir: Path):
+async def observe_fanout(output_dir: Path, *, uninstall_display=False):
     agent = Agent(model=echo_reply)
     ctx = agent.ctx
     path = output_dir / f"{agent.session.id}.jsonl"
@@ -31,6 +31,10 @@ async def observe_fanout(output_dir: Path):
     try:
         agent.send("echo alpha")
         await asyncio.wait_for(agent.wait_idle(), TIMEOUT)
+        if uninstall_display:
+            display_scope.dispose()
+            agent.send("echo beta")
+            await asyncio.wait_for(agent.wait_idle(), TIMEOUT)
         saved = load_session(path)
         return before_flush[0], displayed, saved
     finally:

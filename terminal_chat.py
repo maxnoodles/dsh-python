@@ -1,8 +1,8 @@
-from ast import Try
-from agent import Agent
 import asyncio
-from model import echo_reply
-from plugins import echo_tool_plugin, tool_display_plugin
+
+from practice.agent import Agent
+from practice.model import echo_reply
+from practice.plugins import echo_tool_plugin, tool_display_plugin
 
 
 def route_line(agent: Agent, line: str) -> bool:
@@ -25,7 +25,7 @@ async def read_chat(agent: Agent, read_lint=input):
             except EOFError:
                 break
             route_line(agent, line)
-        await asyncio.wait_idle()
+        await agent.wait_idle()
     finally:
         await agent.close()
 

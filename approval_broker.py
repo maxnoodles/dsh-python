@@ -13,7 +13,7 @@ class ApprovalBroker:
     async def request(
         self, action: ToolAction, *, session: Session | None = None, checkpoint=None
     ) -> bool:
-        key = (action.session_id, action.call_id, checkpoint)
+        key = (action.session_id, action.call_id)
         if session is not None and session.id != action.session_id:
             raise ValueError("审批和 Session 的身份不一致")
         if key in self.pending:

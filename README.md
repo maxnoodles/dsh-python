@@ -59,7 +59,7 @@ Agent finished: ECHO: HELLO
 - **模型接口**　[请求转换](deepseek_serialize.py) 和[流式响应解析](deepseek_stream.py) 演示消息格式转换、文本增量和工具调用片段合并。默认入口使用本地模拟模型，没有连接在线服务。
 - **权限与隔离实验**　[权限策略](approval_policy.py) 练习允许、询问和拒绝三种决策。[工作区路径检查](workspace.py) 和 [macOS 沙箱实验](sandbox_probe.py) 分别演示路径限制与进程写入限制。
 
-> 项目仍在学习和实现中。异步审批测试 `verify_advanced 45.2` 目前在确认请求时断言失败。默认入口没有为所有工具启用审批或沙箱，请勿用它执行不受信任的命令。
+> 项目仍在学习和实现中。默认入口没有为所有工具启用审批或沙箱，请勿用它执行不受信任的命令。
 
 ## 按问题运行验证
 
@@ -77,6 +77,16 @@ python3 -m practice.tests.verify_echo_roundtrip
 
 # 查看模拟服务如何把流式工具调用交还给 Agent
 python3 -m practice.tests.verify_stream_adapter
+```
+
+还可以按课程阶段运行验收。第 46.2 和 54.1 节会实际启动 `sandbox-exec`，需要支持它的 macOS 环境。
+
+```bash
+python3 -m practice.tests.verify_course all
+for lesson in 45.1 45.2 46.1 46.2 47.1 47.2; do
+    python3 -m practice.tests.verify_advanced "$lesson" || break
+done
+python3 -m practice.tests.verify_advanced_reference all
 ```
 
 更多独立实验见 [tests/labs](tests/labs)。实验脚本可以先演示一种设计，主程序的接入进度以 [入口文件](__main__.py) 为准。

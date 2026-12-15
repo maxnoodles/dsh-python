@@ -45,3 +45,13 @@ async def run_capstone(output_dir: Path):
         load_session(branch_path),
         displayed,
     )
+
+
+if __name__ == "__main__":
+    from tempfile import TemporaryDirectory
+
+    with TemporaryDirectory() as directory:
+        prefix, original, branch, displayed = asyncio.run(run_capstone(Path(directory)))
+        print(*displayed, sep="\n")
+        print("恢复使用原 ID：", original.id == prefix.id)
+        print("分支使用新 ID：", branch.id != prefix.id)

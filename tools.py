@@ -25,7 +25,6 @@ async def exceute_tool(ctx: Context, execution: dict):
         except KeyError as error:
             raise UnknownToolError(name) from error
 
-        print("实际执行工具：", data["name"])
         try:
             # 在真正调用 handler 前校验。同一份 schema 也用来声明工具。
             ctx.tools.validate(name, data["args"])
@@ -56,7 +55,7 @@ class ToolRegistry:
 
     def validate(self, name, arguments):
         schema = self._tools[name]["schema"]
-        if schema is None and "parameters" in schema:
+        if schema is not None and "parameters" in schema:
             validate_arguments(schema["parameters"], arguments)
 
     def schemas(self):
