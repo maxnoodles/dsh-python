@@ -6,13 +6,14 @@ import json
 
 class Recorder:
     """保存模型交互的副本，后续请求里的修改不会改写录制。"""
+
     def __init__(self, model):
         self.model = model
         self.rows = []
 
     async def __call__(self, messages):
         request = deepcopy(messages)
-        response = await self.model(messages)
+        response = await self.model(request)
         self.rows.append({"request": request, "response": deepcopy(response)})
         return response
 
@@ -23,6 +24,7 @@ class Recorder:
 
 class Replay:
     """每次请求消费一条旧答复，同时记录这次请求与原录制的差异。"""
+
     def __init__(self, path):
         self.rows = json.loads(path.read_text(encoding="utf-8"))
         self.position = 0
@@ -30,7 +32,7 @@ class Replay:
 
     async def __call__(self, messages):
         if self.position >= len(self.rows):
-            self.differences.append("Agent 请求次数超过录制")
+            self.differences.append(messages)
             raise ValueError(self.differences[-1])
         row = self.rows[self.position]
         self.position += 1
