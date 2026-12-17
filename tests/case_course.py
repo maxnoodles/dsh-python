@@ -53,13 +53,13 @@ def verify_official_entry():
         '[tool call] echo({"text": "hello"})',
         "实际执行工具： echo",
         "[tool result] ECHO: HELLO",
-        "Agent finished: ECHO: HELLO",
+        "Agent status: closing",
     )
     assert all(output.splitlines().count(line) == 1 for line in lines), output
     assert sorted(output.index(line) for line in lines) == [
         output.index(line) for line in lines
     ], output
-    print("39.2 通过：正式入口显示工具调用、实际执行、工具结果和最终回答")
+    print("39.2 通过：正式入口显示工具调用、实际执行、工具结果并正常关闭")
 
 
 async def verify_fanout(*, uninstall=False):
@@ -173,8 +173,8 @@ async def verify_tool_errors():
     ctx.plugin(install)
     try:
         for name, reason in (
-            ("missing", "未知工具 missing"),
-            ("broken", "broken: 参数不可用"),
+            ("missing", "UnknownToolError: 'missing'"),
+            ("broken", "ToolExecutionError: broken: 参数不可用"),
         ):
             session = Session()
 
@@ -186,7 +186,7 @@ async def verify_tool_errors():
             assert recorded(session, TOOL_RESULT) == [
                 {
                     "type": "tool_result",
-                    "result": f"Error: {reason}",
+                    "result": reason,
                     "call_id": "call_test",
                     "is_error": True,
                 }
@@ -198,17 +198,19 @@ async def verify_tool_errors():
 
         ctx.on(TOOLS_EXECUTE, bad_hook)
         hook_session = Session()
-        try:
-            await run_step(ctx, hook_session, model)
-        except RuntimeError as error:
-            assert str(error) == "拦截器自身故障"
-        else:
-            raise AssertionError("拦截器错误应继续上抛")
-        assert recorded(hook_session, TOOL_RESULT) == []
+        await run_step(ctx, hook_session, model)
+        assert recorded(hook_session, TOOL_RESULT) == [
+            dict(
+                type="tool_result",
+                call_id="call_test",
+                is_error=True,
+                result="RuntimeError: 拦截器自身故障",
+            )
+        ]
     finally:
         ctx.dispose()
 
-    print("42.1 通过：未知工具和执行失败形成配对结果；拦截器故障继续上抛")
+    print("42.1 通过：未知工具和执行失败形成配对结果；拦截器故障也形成配对结果")
 
 
 async def verify_failed_tool_continuation():
@@ -232,7 +234,7 @@ async def verify_failed_tool_continuation():
         assistant, tool = serialize_messages(requests[-1])[-2:]
         assert assistant["role"] == "assistant" and tool["role"] == "tool"
         assert assistant["tool_calls"][0]["id"] == tool["tool_call_id"]
-        assert "未知工具" in tool["content"]
+        assert "UnknownToolError" in tool["content"]
     finally:
         await asyncio.wait_for(agent.close(), 3)
         agent.ctx.dispose()

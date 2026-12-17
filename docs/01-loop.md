@@ -14,17 +14,19 @@
 >>> ctx, session = Context(), Session()
 >>> plugin = ctx.plugin(echo_tool_plugin)
 >>> answer = asyncio.run(run_turn(ctx, "echo hello", session, echo_reply))
-模型调用次数 1
 实际执行工具： echo
-模型调用次数 2
 >>> answer
 'ECHO: HELLO'
 >>> [m["type"] for m in session.derive_message()]
-['user_text', 'tool_result', 'text']
+['user_text', 'tool_call', 'tool_result', 'text']
 
 ```
 
-第二次调用模型前，列表只有前两项。第三项是模型读到工具结果之后给出的回答。这个模拟调用没有 call_id，所以调用本身只进入 tool/call 事件。有 call_id 的调用还会作为 assistant 消息进入历史，供外部模型和工具结果配对。
+第二次调用模型前，模型能看到前三条消息。工具调用和工具结果通过同一个 `call_id` 配对。第四条消息是模型读到结果后给出的回答。
+
+>>> messages = session.derive_message()
+>>> messages[1]["call_id"] == messages[2]["call_id"]
+True
 
 **练习**　把输入换成 hello，再创建一个空 Session。预测工具执行次数和模型调用次数。然后在 run_turn 的 default_decision 一行检查 had_tool_calls。
 

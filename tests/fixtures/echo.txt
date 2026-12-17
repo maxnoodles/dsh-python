@@ -1,14 +1,9 @@
 Agent status: idle
 Agent received message: 第一个任务
-模型调用次数 1
-Agent finished: 你说的是：第一个任务
 Agent status: idle
 Agent received message: echo hello
-模型调用次数 1
 [tool call] echo({"text": "hello"})
 实际执行工具： echo
 [tool result] ECHO: HELLO
-模型调用次数 2
-Agent finished: ECHO: HELLO
 Agent status: idle
 Agent status: closing

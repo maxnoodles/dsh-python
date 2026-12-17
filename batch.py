@@ -3,6 +3,7 @@
 import asyncio
 from copy import deepcopy
 from itertools import groupby
+
 from practice.event_names import ASSISTANT_MESSAGE, TOOL_CALL, TOOL_RESULT
 from practice.tools import exceute_tool
 
@@ -17,7 +18,7 @@ def settle(session, start=0):
     遍历指定范围内的历史事件，找出这些未完成的工具调用，
     为它们补充一条错误结果，避免后续请求模型时消息不完整。
     """
-    pending = {}
+    pending: dict[str, None] = {}
     for event in session.events[start:]:
         kind, data = event["type"], event["data"]
         if kind == ASSISTANT_MESSAGE and data["type"] == "tool_call":
@@ -64,7 +65,7 @@ async def execute_batch(ctx, session, calls):
         for c in calls:
             session.record_event(ASSISTANT_MESSAGE, deepcopy(c))
             session.record_event(TOOL_CALL, deepcopy(c))
-            shared = getattr(ctx, "parallel_reads", set())
+        shared: set[str] = getattr(ctx, "parallel_reads", set())
         for parallel, group in groupby(calls, lambda c: c["name"] in shared):
             if parallel:
                 tasks = [asyncio.create_task(one(c)) for c in group]

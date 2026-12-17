@@ -27,6 +27,9 @@ def test_entry_import(capsys):
 async def test_idle_steer_and_close():
     agent = Agent(model.echo_reply)
     await agent.close()
+    with pytest.raises(RuntimeError, match="已关闭"):
+        agent.start()
+    agent = Agent(model.echo_reply)
     agent.start()
     with pytest.raises(RuntimeError, match="已启动"):
         agent.start()
@@ -48,8 +51,10 @@ async def test_flush_error_reaches_waiter():
     agent.ctx.on(SESSION_FLUSH, fail)
     agent.start()
     agent.send("hello")
-    with pytest.raises(OSError, match="disk full"):
+    with pytest.raises(RuntimeError, match="存档失败") as exc:
         await agent.wait_idle()
+    assert isinstance(exc.value.__cause__, OSError)
+    assert str(exc.value.__cause__) == "disk full"
     assert agent.status == "failed"
     with pytest.raises(RuntimeError):
         agent.send("lost")

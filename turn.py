@@ -49,7 +49,12 @@ async def run_step(ctx: Context, session: Session, model):
     if reply["type"] == "text":
         session.record_event(ASSISTANT_MESSAGE, deepcopy(reply))
         return {"had_tool_calls": False, "value": reply["text"]}
-    calls = [reply] if reply["type"] == "tool_call" else reply["calls"]
+    if reply["type"] == "tool_call":
+        calls = [reply]
+    elif reply["type"] == "batch":
+        calls = reply["calls"]
+    else:
+        raise ValueError(f"Unknown reply type: {reply['type']}")
     value = await execute_batch(ctx, session, calls)
     return {"had_tool_calls": True, "value": value}
 

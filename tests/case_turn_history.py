@@ -30,7 +30,12 @@ async def verify_boundaries(directory):
         last = messages[-1]
         if last["type"] == "tool_result":
             return {"type": "text", "text": f"结果是 {last['result']}"}
-        return {"type": "tool_call", "name": "multiply", "args": {"a": 2, "b": 3}}
+        return {
+            "type": "tool_call",
+            "call_id": "mul-1",
+            "name": "multiply",
+            "args": {"a": 2, "b": 3},
+        }
 
     agent = Agent(model=model)
     await run_once(agent, FIRST_QUESTION, directory)
@@ -54,10 +59,16 @@ async def verify_boundaries(directory):
     assert events[-1]["data"]["reason"] == {"kind": "completed"}
     assert restored.derive_message() == [
         {"type": "user_text", "text": FIRST_QUESTION},
-        {"type": "tool_result", "result": 6},
+        {
+            "type": "tool_call",
+            "call_id": "mul-1",
+            "name": "multiply",
+            "args": {"a": 2, "b": 3},
+        },
+        {"type": "tool_result", "result": 6, "call_id": "mul-1"},
         {"type": "text", "text": "结果是 6"},
     ]
-    print("35.1 通过：JSONL 保存了 Turn 1 和两对 Step 边界，模型历史仍是 3 条消息")
+    print("35.1 通过：JSONL 保存了 Turn 1 和两对 Step 边界，模型历史包含调用和结果共 4 条消息")
 
 
 async def verify_resume(directory, name, seed, expected_turn):

@@ -17,11 +17,8 @@ python3 -m practice
 
 ```text
 Agent received message: echo hello
-模型调用次数 1
 [tool call] echo({"text": "hello"})
 [tool result] ECHO: HELLO
-模型调用次数 2
-Agent finished: ECHO: HELLO
 ```
 
 **为什么只发了一条消息，却调用了两次模型？**
@@ -30,7 +27,7 @@ Agent finished: ECHO: HELLO
 2. [执行循环](turn.py) 根据请求查找工具。[插件](plugins.py) 注册的 `echo()` 执行 `text.upper()`，返回 `ECHO: HELLO`。循环把结果记进 [Session](session.py)。
 3. 第二次调用前，`Session.derive_message()` 从事件记录中整理出消息。模型看到最后一条是工具结果，把它作为最终回答返回。
 
-从收到用户消息到给出最终回答，算一轮 **Turn**。每次调用模型并处理它的返回值，算一步 **Step**。这个例子是一轮两步。当前每轮最多调用模型 3 次，避免模型反复要求执行工具。
+从收到用户消息到给出最终回答，算一轮 **Turn**。每次调用模型并处理它的返回值，算一步 **Step**。这个例子是一轮两步。当前每轮最多调用模型 12 次，避免模型反复要求执行工具。
 
 ## 学习篇章
 

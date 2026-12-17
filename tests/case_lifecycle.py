@@ -19,7 +19,12 @@ async def main():
         if last["type"] == "tool_result":
             return {"type": "text", "text": f"结果是 {last['result']}"}
         if last["text"] == FIRST_QUESTION:
-            return {"type": "tool_call", "name": "multiply", "args": {"a": 2, "b": 3}}
+            return {
+                "type": "tool_call",
+                "call_id": "mul-1",
+                "name": "multiply",
+                "args": {"a": 2, "b": 3},
+            }
 
         assert last["text"] == SECOND_QUESTION
         second_request_started.set()

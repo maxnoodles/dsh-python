@@ -9,7 +9,12 @@ async def fake_model_stream(msgs: list[dict]):
     await asyncio.sleep(0.1)
     last_msg = msgs[-1]
 
-    call = {"type": "tool_call", "name": TOOL_NAME, "args": {"a": 2, "b": 3}}
+    call = {
+        "type": "tool_call",
+        "call_id": f"multiply-{len(msgs)}",
+        "name": TOOL_NAME,
+        "args": {"a": 2, "b": 3},
+    }
     match last_msg["type"]:
         case "user_text":
             await asyncio.sleep(CHUNK_DELAY_SECONDS)
@@ -77,6 +82,7 @@ async def echo_reply(messages: list[dict]) -> dict:
         return {
             "type": "tool_call",
             "name": "echo",
+            "call_id": f"echo-{len(messages)}",
             "args": {"text": text.removeprefix("echo ")},
         }
     return {"type": "text", "text": f"你说的是：{text}"}

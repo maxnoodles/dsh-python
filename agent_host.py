@@ -5,9 +5,9 @@ from copy import deepcopy
 
 from practice.agent import Agent
 from practice.approval_state import recover_approvals
+from practice.batch import settle
 from practice.session import Session
 from practice.session_writer import SessionWriter
-from practice.batch import settle
 
 
 class AgentHandle:

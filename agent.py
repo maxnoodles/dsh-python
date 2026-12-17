@@ -22,7 +22,7 @@ class Agent:
         self.idle_event.set()
         self.model = model
         self.closed = False
-        self.failure = None
+        self.failure: Exception | None = None
 
     def start(self):
         if self.task or self.closed:
