@@ -14,14 +14,12 @@ async def observe_fanout(output_dir: Path, *, uninstall_display=False):
     agent = Agent(model=echo_reply)
     ctx = agent.ctx
     path = output_dir / f"{agent.session.id}.jsonl"
-    displayed = []
+    displayed: list[str] = []
     before_flush = []
 
     ctx.plugin(echo_tool_plugin)
     ctx.plugin(lambda ctx: session_jsonl_plugin(ctx, output_dir))
-    display_scope = ctx.plugin(
-        lambda ctx: tool_display_plugin(ctx, write=displayed.append)
-    )
+    display_scope = ctx.plugin(lambda ctx: tool_display_plugin(ctx, write=displayed.append))
 
     def observe_turn_end(_turn, _reason):
         before_flush.append((len(displayed), path.exists()))

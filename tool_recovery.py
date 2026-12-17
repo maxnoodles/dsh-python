@@ -7,7 +7,9 @@ async def record_intent(session, writer, operation_id, content):
     await writer.flush()
 
 
-async def execute_effect(session, writer, provider, operation_id, content, *, after_commit=None):
+async def execute_effect(
+    session, writer, provider, operation_id, content, *, after_commit=None
+):
     await record_intent(session, writer, operation_id, content)
     result = provider.apply(operation_id, content)
     # 外部处理已完成，会话还没保存回执。测试在这里注入中断。

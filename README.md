@@ -32,16 +32,17 @@ Agent finished: ECHO: HELLO
 
 从收到用户消息到给出最终回答，算一轮 **Turn**。每次调用模型并处理它的返回值，算一步 **Step**。这个例子是一轮两步。当前每轮最多调用模型 3 次，避免模型反复要求执行工具。
 
-## 学习思路
+## 学习篇章
 
-沿着 DSH 早期提交的开发顺序，先用 Python 跑通最小循环，再逐个加入真实使用中会遇到的问题。每次先猜运行结果，再看日志或断言，最后回到源码找出决定结果的那一行。
+从一条消息开始，沿着真实调用链阅读。每章都有可以直接粘贴到 Python 3.12 解释器的实验、预期输出和修改练习。
 
-| 想弄清的问题 | 从哪里开始看 | 可以做的实验 |
-| --- | --- | --- |
-| 谁决定要不要调用工具？ | [入口](__main__.py) → [模型](model.py) → [执行循环](turn.py) | 把第二条消息从 `echo hello` 改为 `hello`，数一数模型调用次数。 |
-| 运行中补一句话，会开启新一轮吗？ | [Agent](agent.py) → [追加指令测试](tests/verify_steer_step.py) | 对比 `send` 和运行中的 `steer`，检查第二次请求的最后一条消息。 |
-| 为什么关掉存档后还能继续聊天？ | [Session](session.py) → [存档插件](session_jsonl.py) | 卸载插件后再发一条消息，对比内存事件数与文件行数。 |
-| 历史太长时，模型还能看到什么？ | [上下文压缩](compaction.py) → [压缩实验](tests/labs/lab_52.py) | 对比原始事件和实际发给模型的消息，检查旧条件有没有丢失。 |
+| 章节 | 读完能回答的问题 |
+| --- | --- |
+| [01 · 一条消息与两次请求](docs/01-loop.md) | 模型提出调用，谁在本机执行？第二次请求有哪些消息？ |
+| [02 · 运行中追加和取消](docs/02-control.md) | 同样一句补充，为什么有时进入当前轮，有时排到下一轮？ |
+| [03 · 存档与重试](docs/03-storage.md) | 文件已经写完，调用方却没收到成功通知，重试会重复吗？ |
+| [04 · 历史压缩](docs/04-context.md) | 如何缩短模型输入，同时保留原始事件和工具调用关系？ |
+| [05 · 审批、隔离与恢复](docs/05-approval.md) | A 等审批时 B 能聊天吗？重启后该怎样处理迟到的批准？ |
 
 ## 目前实现了什么
 
@@ -61,32 +62,16 @@ Agent finished: ECHO: HELLO
 
 > 项目仍在学习和实现中。默认入口没有为所有工具启用审批或沙箱，请勿用它执行不受信任的命令。
 
-## 按问题运行验证
+## 开发与验收
 
-仍在 `practice` 的上一级目录运行。每个脚本都可以单独阅读和执行。
-
-```bash
-# 运行中追加要求，观察同一轮的第二次模型请求
-python3 -m practice.tests.verify_steer_step
-
-# 取消当前任务，观察下一条排队消息能否完成
-python3 -m practice.tests.verify_abort
-
-# 卸载存档插件，比较内存和文件中的历史
-python3 -m practice.tests.verify_echo_roundtrip
-
-# 查看模拟服务如何把流式工具调用交还给 Agent
-python3 -m practice.tests.verify_stream_adapter
-```
-
-还可以按课程阶段运行验收。第 46.2 和 54.1 节会实际启动 `sandbox-exec`，需要支持它的 macOS 环境。
+在仓库目录运行以下命令。完整验收使用 Python 3.12 和支持 `sandbox-exec` 的 macOS，包含真实写入隔离测试。普通示例无需安装开发依赖。
 
 ```bash
-python3 -m practice.tests.verify_course all
-for lesson in 45.1 45.2 46.1 46.2 47.1 47.2; do
-    python3 -m practice.tests.verify_advanced "$lesson" || break
-done
-python3 -m practice.tests.verify_advanced_reference all
+cd practice
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+python tests/quality.py
 ```
 
-更多独立实验见 [tests/labs](tests/labs)。实验脚本可以先演示一种设计，主程序的接入进度以 [入口文件](__main__.py) 为准。
+[验收标准](docs/quality.md) 说明逐文件覆盖率、故障测试、文档检查及与原版 DSH 的差别。推送和提交合并请求时，GitHub Actions 会运行同一条命令。

@@ -5,7 +5,6 @@ from practice.event_names import TOOLS_EXECUTE
 from practice.sandbox_probe import sandboxed_touch
 from practice.tools import ToolExecutionError
 
-
 TOOL_NAME = "guarded_touch"
 
 
@@ -44,8 +43,17 @@ def install_guarded_tool(ctx, *, session, broker, writer, root, targets):
         return await next_handler()
 
     ctx.on(TOOLS_EXECUTE, guard)
-    ctx.tools.register(TOOL_NAME, touch, schema={
-        "parameters": {"type": "object", "properties": {
-            "target": {"type": "string", "enum": sorted(targets)},
-        }, "required": ["target"], "additionalProperties": False},
-    })
+    ctx.tools.register(
+        TOOL_NAME,
+        touch,
+        schema={
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "target": {"type": "string", "enum": sorted(targets)},
+                },
+                "required": ["target"],
+                "additionalProperties": False,
+            },
+        },
+    )

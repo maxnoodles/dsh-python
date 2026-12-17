@@ -1,12 +1,8 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
+from practice.context import Context
 from practice.event_names import TOOLS_CHANGE, TOOLS_EXECUTE
 from practice.tool_schema import validate_arguments
-
-if TYPE_CHECKING:
-    from practice.context import Context
 
 
 class UnknownToolError(KeyError):
@@ -17,7 +13,7 @@ class ToolExecutionError(Exception):
     pass
 
 
-async def exceute_tool(ctx: Context, execution: dict):
+async def execute_tool(ctx: Context, execution: dict):
     async def fallback(data):
         name = data["name"]
         try:
@@ -36,18 +32,26 @@ async def exceute_tool(ctx: Context, execution: dict):
     return await ctx.waterfall(TOOLS_EXECUTE, execution, fallback)
 
 
-tools = {
-    "multiply": lambda a, b: a * b,
-    "add": lambda a, b: a + b,
-}
+# 兼容仍使用旧拼写的独立练习。
+exceute_tool = execute_tool
+
+
+def multiply(a, b):
+    return a * b
+
+
+def add(a, b):
+    return a + b
+
+
+tools = {"multiply": multiply, "add": add}
 
 
 class ToolRegistry:
     def __init__(self, ctx: Context):
         self.ctx = ctx
-        self._tools = {
-            name: {"handler": handler, "schema": None}
-            for name, handler in tools.items()
+        self._tools: dict[str, dict] = {
+            name: {"handler": handler, "schema": None} for name, handler in tools.items()
         }
 
     def resolve(self, name):
@@ -60,9 +64,7 @@ class ToolRegistry:
 
     def schemas(self):
         return [
-            entry["schema"]
-            for entry in self._tools.values()
-            if entry["schema"] is not None
+            entry["schema"] for entry in self._tools.values() if entry["schema"] is not None
         ]
 
     def register(self, name, handler, *, schema: dict | None = None):

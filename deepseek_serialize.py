@@ -1,7 +1,7 @@
 import json
 
 
-def serialize_messages(messages: list[dict]) -> str:
+def serialize_messages(messages: list[dict]) -> list[dict]:
     wire = []
 
     for message in messages:
@@ -18,18 +18,22 @@ def serialize_messages(messages: list[dict]) -> str:
                         "arguments": json.dumps(message["args"], ensure_ascii=False),
                     },
                 }
-                wire.append({
-                    "role": "assistant",
-                    "content": "",
-                    "tool_calls": [call],
-                })
+                wire.append(
+                    {
+                        "role": "assistant",
+                        "content": "",
+                        "tool_calls": [call],
+                    }
+                )
 
             case "tool_result":
-                wire.append({
-                    "role": "tool",
-                    "tool_call_id": message["call_id"],
-                    "content": message["result"],
-                })
+                wire.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": message["call_id"],
+                        "content": message["result"],
+                    }
+                )
 
             case "text":
                 wire.append({"role": "assistant", "content": message["text"]})
@@ -41,22 +45,22 @@ def serialize_messages(messages: list[dict]) -> str:
 
 
 def serialize_request(
-    model: str, 
-    messages: list[dict], 
-    *, 
-    system:str | None=None,
-    tools: list[dict] | None=None,
-    ) -> dict:
+    model: str,
+    messages: list[dict],
+    *,
+    system: str | None = None,
+    tools: list[dict] | None = None,
+) -> dict:
     wire = serialize_messages(messages)
     if system is not None:
         wire.insert(0, {"role": "system", "content": system})
-    body =  {
+    body = {
         "model": model,
         "messages": wire,
         "stream": True,
         "stream_options": {
             "include_usage": True,
-        }
+        },
     }
     if tools:
         body["tools"] = [serialize_tool(tool) for tool in tools]
@@ -72,4 +76,3 @@ def serialize_tool(tool: dict) -> dict:
     if "strict" in tool:
         function["strict"] = tool["strict"]
     return {"type": "function", "function": function}
-    

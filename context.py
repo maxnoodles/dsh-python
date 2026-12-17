@@ -1,14 +1,15 @@
 import asyncio
 import inspect
-from typing import Callable
+from collections.abc import Callable
 
 from practice.event_bus import EventBus
 from practice.scope import Scope
-from practice.tools import ToolRegistry
 
 
 class Context:
     def __init__(self):
+        from practice.tools import ToolRegistry
+
         self.root_scope = Scope()
         self.event = EventBus()
         self.current_scope = self.root_scope
@@ -33,7 +34,7 @@ class Context:
 
         try:
             setup(self)
-        except Exception as e:
+        except Exception:
             plugin_scope.dispose()
             raise
         finally:
@@ -43,13 +44,12 @@ class Context:
         return plugin_scope
 
     async def parallel(self, name: str, *args, **kwargs):
-        callbacks = self.event.listeners.get(name, [])
+        callbacks = tuple(self.event.listeners.get(name, []))
 
         async def call(callback: Callable):
             ret = callback(*args, **kwargs)
             if inspect.isawaitable(ret):
                 await ret
-
 
         pending = []
         for callback in callbacks:
@@ -58,8 +58,8 @@ class Context:
         await asyncio.gather(*pending)
 
     async def waterfall(self, name: str, data, fallback):
-        """ 拦截器 """
-        callbacks = self.event.listeners.get(name, [])
+        """拦截器"""
+        callbacks = tuple(self.event.listeners.get(name, []))
 
         async def dispatch(index: int):
             if index == len(callbacks):

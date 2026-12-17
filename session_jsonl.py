@@ -35,10 +35,7 @@ def load_session(path: Path) -> Session:
 
 
 def encode_event(events: list[dict]) -> str:
-    return "".join(
-        json.dumps(event, ensure_ascii=False) + "\n"
-        for event in events
-    )
+    return "".join(json.dumps(event, ensure_ascii=False) + "\n" for event in events)
 
 
 def fork_session(source: Session, output_dir: Path) -> Session:
@@ -46,5 +43,5 @@ def fork_session(source: Session, output_dir: Path) -> Session:
     path = output_dir / f"{branch.id}.jsonl"
     lines = encode_event(branch.events)
     with path.open("x", encoding="utf-8") as file:
-        file.write(lines)    
+        file.write(lines)
     return branch

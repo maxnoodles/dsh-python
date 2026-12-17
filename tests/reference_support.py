@@ -5,7 +5,6 @@ import asyncio
 from practice.session import Session
 from practice.session_writer import SessionWriter
 
-
 SCENARIO_TIMEOUT = 15
 
 
@@ -28,8 +27,12 @@ async def echo_with_id(messages):
     latest = messages[-1]
     if latest["type"] == "tool_result":
         return {"type": "text", "text": latest["result"]}
-    return {"type": "tool_call", "name": "echo", "call_id": "echo-1",
-            "args": {"text": latest["text"].removeprefix("echo ")}}
+    return {
+        "type": "tool_call",
+        "name": "echo",
+        "call_id": "echo-1",
+        "args": {"text": latest["text"].removeprefix("echo ")},
+    }
 
 
 def journal(session_id, store):

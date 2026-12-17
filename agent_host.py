@@ -15,7 +15,7 @@ class AgentHandle:
     def __init__(self, agent, writer) -> None:
         self.agent = agent
         self.writer = writer
-        self.closing = None
+        self.closing: asyncio.Task | None = None
 
     async def close(self):
         async def finish():

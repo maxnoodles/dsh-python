@@ -1,7 +1,7 @@
 """在模型边界记录和回放，Agent、工具与 Session 仍照常运行。"""
 
-from copy import deepcopy
 import json
+from copy import deepcopy
 
 
 class Recorder:
@@ -13,7 +13,7 @@ class Recorder:
 
     async def __call__(self, messages):
         request = deepcopy(messages)
-        response = await self.model(request)
+        response = await self.model(deepcopy(request))
         self.rows.append({"request": request, "response": deepcopy(response)})
         return response
 
@@ -32,7 +32,7 @@ class Replay:
 
     async def __call__(self, messages):
         if self.position >= len(self.rows):
-            self.differences.append(messages)
+            self.differences.append(f"第 {self.position + 1} 次模型请求超出录制范围")
             raise ValueError(self.differences[-1])
         row = self.rows[self.position]
         self.position += 1

@@ -1,5 +1,5 @@
 import json
-from collections.abc import AsyncIterable
+from collections.abc import AsyncIterable, AsyncIterator
 
 
 def merge_fragment(calls, fragment):
@@ -17,9 +17,9 @@ def merge_fragment(calls, fragment):
     call["arguments"] += function.get("arguments") or ""
 
 
-async def translate_text(playloads: AsyncIterable[str]) -> AsyncIterable[dict]:
-    calls = {}
-    async for payload in playloads:
+async def translate_text(payloads: AsyncIterable[str]) -> AsyncIterator[dict]:
+    calls: dict[int, dict] = {}
+    async for payload in payloads:
         if payload == "[DONE]":
             if len(calls) > 1:
                 raise ValueError("当前 run_step 每步只支持一次工具调用")

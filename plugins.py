@@ -8,13 +8,12 @@ from practice.event_names import (
     SESSION_EVENT,
     TEXT,
     TOOL_CALL,
+    TOOL_RESULT,
     TOOLS_CHANGE,
     TOOLS_EXECUTE,
-    TOOL_RESULT,
 )
 
-
-received_parts = []
+received_parts: list[str] = []
 
 
 def show_part(part: str):
@@ -57,7 +56,7 @@ async def log_request(request, next_handler):
 
 
 def tool_cache_plugin(ctx):
-    cache = {}
+    cache: dict = {}
 
     def reset_cache():
         nonlocal cache

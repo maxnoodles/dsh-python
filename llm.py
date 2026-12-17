@@ -9,4 +9,3 @@ class ModelRegistry:
         if name not in self.models:
             raise ValueError(f"Model {name} not found")
         return self.models[name]
-        

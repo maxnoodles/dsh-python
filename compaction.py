@@ -12,7 +12,6 @@ from practice.event_names import (
 )
 from practice.session import MESSAGE_EVENTS, Session
 
-
 SUMMARY = "compaction/summary"
 VISIBLE_EVENTS = MESSAGE_EVENTS | {CONTEXT_MESSAGE, STEERING_MESSAGE}
 
@@ -118,9 +117,7 @@ def compact_if_needed(session: Session, input_budget: int, summarize, *, keep_re
     return True
 
 
-def install_compaction(
-    ctx: Context, session: Session, *, input_budget=None, summarize=None
-):
+def install_compaction(ctx: Context, session: Session, *, input_budget=None, summarize=None):
     """先装本插件，再装需要编辑消息的 agent/request 插件。"""
     if (input_budget is None) != (summarize is None):
         raise ValueError("自动压缩需要同时提供预算和摘要函数")

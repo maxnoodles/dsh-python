@@ -32,9 +32,7 @@ class ApprovalBroker:
                 approved = await reply
             except asyncio.CancelledError:
                 if session is not None:
-                    session.record_event(
-                        "approval/resolved", {**data, "outcome": "cancelled"}
-                    )
+                    session.record_event("approval/resolved", {**data, "outcome": "cancelled"})
                 raise
             if session is not None:
                 outcome = "approved" if approved else "denied"
@@ -67,9 +65,7 @@ async def run_action(
         if session is None and checkpoint is None:
             approved = await broker.request(action)
         else:
-            approved = await broker.request(
-                action, session=session, checkpoint=checkpoint
-            )
+            approved = await broker.request(action, session=session, checkpoint=checkpoint)
         if not approved:
             raise PermissionError("用户拒绝这项操作")
     return execute(action)

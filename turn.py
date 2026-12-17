@@ -1,6 +1,6 @@
 import asyncio
+from collections.abc import Callable
 from copy import deepcopy
-from typing import Callable
 
 from practice.context import Context
 from practice.event_names import (
@@ -21,11 +21,8 @@ from practice.event_names import (
     TURN_START,
     USER_MESSAGE,
 )
-from practice.model import collect_model_reply
 from practice.session import Session
-from practice.tools import exceute_tool
-from .tools import ToolExecutionError, UnknownToolError, exceute_tool
-
+from practice.tools import ToolExecutionError, UnknownToolError, execute_tool
 
 MAX_MODEL_STEPS = 3
 
@@ -63,7 +60,7 @@ async def run_step(ctx: Context, session: Session, model):
                 },
             )
             try:
-                result = await exceute_tool(ctx, reply)
+                result = await execute_tool(ctx, reply)
                 message = {"type": "tool_result", "result": result}
             except UnknownToolError as error:
                 result = f"Error: 未知工具 {error.args[0]}"
@@ -90,7 +87,7 @@ def next_turn_number(session: Session) -> int:
 
 async def run_turn(
     ctx: Context,
-    msg: dict,
+    msg: str,
     session: Session,
     model,
     *,
@@ -107,7 +104,7 @@ async def run_turn(
         },
     )
     ctx.emit(AGENT_TURN_START, turn)
-    reason = {"kind": "completed"}
+    reason: dict = {"kind": "completed"}
 
     try:
         for step in range(1, MAX_MODEL_STEPS + 1):

@@ -1,0 +1,27 @@
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+filterwarnings = ["error"]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+branch = true
+source = ["practice"]
+omit = ["*/practice/tests/*"]
+patch = ["subprocess"]
+
+[tool.coverage.report]
+fail_under = 100
+show_missing = true
+# Interface signatures with an ellipsis have no executable function body.
+exclude_lines = ['^\s*def (read|append)\(.*\) -> .*: \.\.\.$']
+
+[tool.mypy]
+check_untyped_defs = true
+
+[tool.ruff]
+target-version = "py312"
+line-length = 95
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B"]

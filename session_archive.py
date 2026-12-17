@@ -12,10 +12,7 @@ def load_archive(path: Path) -> Session:
     archive = json.loads(path.read_text(encoding="utf-8"))
     version = archive["version"]
     if version == 1:
-        events = [
-            {"type": row["kind"], "data": row["payload"]}
-            for row in archive["records"]
-        ]
+        events = [{"type": row["kind"], "data": row["payload"]} for row in archive["records"]]
     elif version == CURRENT_VERSION:
         events = archive["events"]
     else:

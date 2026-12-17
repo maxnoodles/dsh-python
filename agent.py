@@ -9,27 +9,32 @@ from practice.turn import StepAborted, run_step, run_turn
 
 
 class Agent:
-    def __init__(self, model=collect_model_reply, session: Session = None):
+    def __init__(self, model=collect_model_reply, session: Session | None = None):
         self.ctx = Context()
-        self.inbox = asyncio.Queue()
+        self.inbox: asyncio.Queue[str | None] = asyncio.Queue()
         self.steering_message: list[str] = []
         self.session = session or Session()
         self.session.on_event_recorded = self.notify_session_event
-        self.task = None
+        self.task: asyncio.Task | None = None
         self.current_step: asyncio.Task | None = None
         self.step_abort_reason: str | None = None
         self.status = "idle"
         self.idle_event = asyncio.Event()
         self.idle_event.set()
         self.model = model
+        self._closing = False
 
     def start(self):
+        if self.task is not None:
+            raise RuntimeError("Agent 已启动")
         self.task = asyncio.create_task(self.run())
 
     def notify_session_event(self, event: dict):
         self.ctx.emit(SESSION_EVENT, self.session, event)
 
-    def send(self, msg: dict):
+    def send(self, msg: str):
+        if self._closing or self.status == "failed":
+            raise RuntimeError("Agent 已停止接收消息")
         self.idle_event.clear()
         self.inbox.put_nowait(msg)
 
@@ -71,7 +76,6 @@ class Agent:
         except asyncio.CancelledError:
             task.cancel()
             await asyncio.gather(task, return_exceptions=True)
-            traceback.print_exc()
             raise
         finally:
             self.current_step = None
@@ -79,6 +83,8 @@ class Agent:
 
     async def wait_idle(self):
         await self.idle_event.wait()
+        if self.status == "failed" and self.task is not None:
+            await self.task
 
     async def run(self):
         while True:
@@ -108,9 +114,9 @@ class Agent:
                 finally:
                     await self.ctx.parallel(SESSION_FLUSH, self.session)
             except Exception:
-                traceback.print_exc()
+                self.status = "failed"
                 self.idle_event.set()
-                return
+                raise
 
             if completed:
                 print(f"Agent finished: {answer}")
@@ -120,5 +126,9 @@ class Agent:
                 self.idle_event.set()
 
     async def close(self):
-        self.inbox.put_nowait(None)
+        if self.task is None:
+            return
+        if not self._closing:
+            self._closing = True
+            self.inbox.put_nowait(None)
         await self.task

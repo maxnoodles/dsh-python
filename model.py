@@ -1,6 +1,5 @@
 import asyncio
 
-
 TOOL_NAME = "multiply"
 CHUNK_DELAY_SECONDS = 0.5
 REPEAT_TOOL_CALL = False
@@ -10,13 +9,14 @@ async def fake_model_stream(msgs: list[dict]):
     await asyncio.sleep(0.1)
     last_msg = msgs[-1]
 
+    call = {"type": "tool_call", "name": TOOL_NAME, "args": {"a": 2, "b": 3}}
     match last_msg["type"]:
         case "user_text":
             await asyncio.sleep(CHUNK_DELAY_SECONDS)
-            yield {"type": "tool_call", "name": TOOL_NAME, "args": {"a": 2, "b": 3}}
+            yield call
         case "tool_result":
             if REPEAT_TOOL_CALL:
-                yield msgs[-2]
+                yield call
                 return
             parts = [
                 "计算结果",

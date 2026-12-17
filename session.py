@@ -1,5 +1,6 @@
-from copy import deepcopy
 import json
+from collections.abc import Callable
+from copy import deepcopy
 from uuid import uuid4
 
 from practice.event_names import (
@@ -10,14 +11,13 @@ from practice.event_names import (
     USER_MESSAGE,
 )
 
-
 MESSAGE_EVENTS = {USER_MESSAGE, ASSISTANT_MESSAGE, TOOL_RESULT}
 
 
 class Session:
-    def __init__(self, *, session_id: str = None, seed: list[dict] = None):
+    def __init__(self, *, session_id: str | None = None, seed: list[dict] | None = None):
         self.events = list(seed) if seed is not None else []
-        self.on_event_recorded = None
+        self.on_event_recorded: Callable[[dict], None] | None = None
         self.id = session_id or uuid4().hex
 
     def record_event(self, event_type: str, data: dict):

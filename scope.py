@@ -1,7 +1,7 @@
-from typing import Callable
+from collections.abc import Callable
 
 
-class Scope():
+class Scope:
     def __init__(self):
         self.cleanups = []
 

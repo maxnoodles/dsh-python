@@ -26,7 +26,7 @@ async def run_round(session: Session, question: str, output_dir: Path, write):
 
 
 async def run_capstone(output_dir: Path):
-    displayed = []
+    displayed: list[str] = []
     original = Session()
     original_path = output_dir / f"{original.id}.jsonl"
     await run_round(original, "echo alpha", output_dir, displayed.append)
