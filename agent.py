@@ -1,5 +1,4 @@
 import asyncio
-import traceback
 
 from practice.context import Context
 from practice.event_names import CONTEXT_MESSAGE, SESSION_EVENT, SESSION_FLUSH
@@ -22,23 +21,28 @@ class Agent:
         self.idle_event = asyncio.Event()
         self.idle_event.set()
         self.model = model
-        self._closing = False
+        self.closed = False
+        self.failure = None
 
     def start(self):
-        if self.task is not None:
-            raise RuntimeError("Agent 已启动")
+        if self.task or self.closed:
+            raise RuntimeError("Agent 已启动或已关闭")
         self.task = asyncio.create_task(self.run())
 
     def notify_session_event(self, event: dict):
         self.ctx.emit(SESSION_EVENT, self.session, event)
 
+    def check_open(self) -> None:
+        if self.closed or self.failure or (self.task and self.task.done()):
+            raise RuntimeError("Agent 已停止接收输入") from self.failure
+
     def send(self, msg: str):
-        if self._closing or self.status == "failed":
-            raise RuntimeError("Agent 已停止接收消息")
+        self.check_open()
         self.idle_event.clear()
         self.inbox.put_nowait(msg)
 
     def steer(self, text: str) -> None:
+        self.check_open()
         if self.status != "running":
             self.send(text)
             return
@@ -50,6 +54,7 @@ class Agent:
         return messages
 
     def inject(self, text: str, *, source: str = "user") -> None:
+        self.check_open()
         self.session.record_event(
             CONTEXT_MESSAGE,
             {
@@ -83,8 +88,8 @@ class Agent:
 
     async def wait_idle(self):
         await self.idle_event.wait()
-        if self.status == "failed" and self.task is not None:
-            await self.task
+        if self.failure:
+            raise RuntimeError("存档失败") from self.failure
 
     async def run(self):
         while True:
@@ -96,39 +101,34 @@ class Agent:
             print(f"Agent received message: {user_text}")
             self.status = "running"
 
-            completed = False
             try:
-                try:
-                    answer = await run_turn(
-                        self.ctx,
-                        user_text,
-                        self.session,
-                        self.model,
-                        drain_steering=self.drain_steering,
-                        step_runner=self.run_cancellable_step,
-                    )
-                except Exception:
-                    traceback.print_exc()
-                else:
-                    completed = True
-                finally:
-                    await self.ctx.parallel(SESSION_FLUSH, self.session)
-            except Exception:
+                await run_turn(
+                    self.ctx,
+                    user_text,
+                    self.session,
+                    self.model,
+                    drain_steering=self.drain_steering,
+                    step_runner=self.run_cancellable_step,
+                )
+            except Exception as error:
+                self.session.record_event("agent/error", {"message": str(error)})
+            self.status = "flushing"
+            try:
+                await self.ctx.parallel(SESSION_FLUSH, self.session)
+            except Exception as error:
+                self.failure = error
                 self.status = "failed"
                 self.idle_event.set()
                 raise
-
-            if completed:
-                print(f"Agent finished: {answer}")
 
             if self.inbox.empty():
                 self.status = "idle"
                 self.idle_event.set()
 
     async def close(self):
-        if self.task is None:
-            return
-        if not self._closing:
-            self._closing = True
+        if not self.closed:
+            self.closed = True
             self.inbox.put_nowait(None)
-        await self.task
+        if self.task:
+            await self.task
+        self.idle_event.set()

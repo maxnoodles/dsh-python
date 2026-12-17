@@ -7,6 +7,7 @@ from practice.agent import Agent
 from practice.approval_state import recover_approvals
 from practice.session import Session
 from practice.session_writer import SessionWriter
+from practice.batch import settle
 
 
 class AgentHandle:
@@ -73,6 +74,7 @@ class AgentHost:
             handle = self._build(Session(session_id=session_id, seed=events), model)
             try:
                 # 先完成恢复与保存，再把 Agent 开放给 send()。
+                settle(handle.agent.session)
                 await recover_approvals(handle.agent.session, handle.writer.flush)
             except BaseException:
                 handle.agent.ctx.dispose()

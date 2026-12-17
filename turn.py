@@ -2,6 +2,7 @@ import asyncio
 from collections.abc import Callable
 from copy import deepcopy
 
+from practice.batch import execute_batch
 from practice.context import Context
 from practice.event_names import (
     AGENT_REQUEST,
@@ -15,16 +16,13 @@ from practice.event_names import (
     STEERING_MESSAGE,
     STEP_END,
     STEP_START,
-    TOOL_CALL,
-    TOOL_RESULT,
     TURN_END,
     TURN_START,
     USER_MESSAGE,
 )
 from practice.session import Session
-from practice.tools import ToolExecutionError, UnknownToolError, execute_tool
 
-MAX_MODEL_STEPS = 3
+MAX_MODEL_STEPS = 12
 
 
 class StepAborted(Exception):
@@ -42,39 +40,18 @@ async def default_step_result(reply: dict) -> dict:
 async def run_step(ctx: Context, session: Session, model):
     request = {"messages": session.derive_message()}
     request = await ctx.waterfall(AGENT_REQUEST, request, default_agent_request)
-    reply = await model(request["messages"])
-    if reply["type"] == "text" or (reply["type"] == "tool_call" and "call_id" in reply):
-        session.record_event(ASSISTANT_MESSAGE, deepcopy(reply))
+    if hasattr(model, "respond"):
+        reply = await model.respond(request)
+    else:
+        reply = await model(request["messages"])
 
     reply = await ctx.waterfall(AGENT_STEP_RESULT, reply, default_step_result)
-    match reply["type"]:
-        case "text":
-            return {"had_tool_calls": False, "value": reply["text"]}
-        case "tool_call":
-            session.record_event(
-                TOOL_CALL,
-                {
-                    "name": reply["name"],
-                    "args": deepcopy(reply["args"]),
-                    "call_id": reply.get("call_id"),
-                },
-            )
-            try:
-                result = await execute_tool(ctx, reply)
-                message = {"type": "tool_result", "result": result}
-            except UnknownToolError as error:
-                result = f"Error: 未知工具 {error.args[0]}"
-                message = {"type": "tool_result", "result": result, "is_error": True}
-            except ToolExecutionError as error:
-                result = f"Error: {error}"
-                message = {"type": "tool_result", "result": result, "is_error": True}
-
-            if "call_id" in reply:
-                message["call_id"] = reply["call_id"]
-            session.record_event(TOOL_RESULT, message)
-            return {"had_tool_calls": True, "value": result}
-        case _:
-            raise ValueError(f"Unknown reply type: {reply['type']}")
+    if reply["type"] == "text":
+        session.record_event(ASSISTANT_MESSAGE, deepcopy(reply))
+        return {"had_tool_calls": False, "value": reply["text"]}
+    calls = [reply] if reply["type"] == "tool_call" else reply["calls"]
+    value = await execute_batch(ctx, session, calls)
+    return {"had_tool_calls": True, "value": value}
 
 
 def next_turn_number(session: Session) -> int:
@@ -111,7 +88,6 @@ async def run_turn(
             ctx.emit(AGENT_STEP_START, turn, step)
             try:
                 session.record_event(STEP_START, {"turn": turn, "step": step})
-                print(f"模型调用次数 {step}")
 
                 try:
                     outcome = await step_runner(ctx, session, model)
@@ -136,7 +112,11 @@ async def run_turn(
                 default_decision,
                 default_turn_continuation,
             )
-            if not should_continue:
+            # 等待停止回调时，新的 steer 仍可能到达。
+            late = drain_steering() if drain_steering else []
+            for text in late:
+                session.record_event(STEERING_MESSAGE, {"text": text})
+            if not (should_continue or late or steered):
                 return outcome["value"]
         reason = {"kind": "step_limit", "limit": MAX_MODEL_STEPS}
     except asyncio.CancelledError:
