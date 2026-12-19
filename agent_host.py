@@ -4,10 +4,10 @@ import asyncio
 from copy import deepcopy
 
 from practice.agent import Agent
-from practice.batch import settle
 from practice.approval_state import recover_approvals
 from practice.session import Session
 from practice.session_writer import SessionWriter
+from practice.batch import settle
 
 
 class AgentHandle:
@@ -16,7 +16,7 @@ class AgentHandle:
     def __init__(self, agent, writer) -> None:
         self.agent = agent
         self.writer = writer
-        self.closing = None
+        self.closing: asyncio.Task | None = None
 
     async def close(self):
         async def finish():
@@ -65,6 +65,7 @@ class AgentHost:
         return self._start(self._build(Session(session_id=session_id), model))
 
     async def resume(self, session_id, model):
+        # 恢复会话时，先完成批处理，再恢复审批。
         self._require_available(session_id)
         self.opening.add(session_id)
         try:
