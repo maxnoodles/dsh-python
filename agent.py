@@ -8,13 +8,13 @@ from practice.turn import StepAborted, run_step, run_turn
 
 
 class Agent:
-    def __init__(self, model=collect_model_reply, session: Session | None = None):
+    def __init__(self, model=collect_model_reply, session: Session = None):
         self.ctx = Context()
-        self.inbox: asyncio.Queue[str | None] = asyncio.Queue()
+        self.inbox = asyncio.Queue()
         self.steering_message: list[str] = []
         self.session = session or Session()
         self.session.on_event_recorded = self.notify_session_event
-        self.task: asyncio.Task | None = None
+        self.task = None
         self.current_step: asyncio.Task | None = None
         self.step_abort_reason: str | None = None
         self.status = "idle"
@@ -22,17 +22,17 @@ class Agent:
         self.idle_event.set()
         self.model = model
         self.closed = False
-        self.failure: Exception | None = None
+        self.failure = None
 
     def start(self):
         if self.task or self.closed:
-            raise RuntimeError("Agent 已启动或已关闭")
+            raise RuntimeError("不能重复启动")
         self.task = asyncio.create_task(self.run())
 
     def notify_session_event(self, event: dict):
         self.ctx.emit(SESSION_EVENT, self.session, event)
 
-    def check_open(self) -> None:
+    def check_open(self):
         if self.closed or self.failure or (self.task and self.task.done()):
             raise RuntimeError("Agent 已停止接收输入") from self.failure
 
@@ -98,18 +98,11 @@ class Agent:
                 self.status = "closing"
                 break
 
-            print(f"Agent received message: {user_text}")
             self.status = "running"
-
             try:
-                await run_turn(
-                    self.ctx,
-                    user_text,
-                    self.session,
-                    self.model,
-                    drain_steering=self.drain_steering,
-                    step_runner=self.run_cancellable_step,
-                )
+                await run_turn(self.ctx, user_text, self.session, self.model,
+                               drain_steering=self.drain_steering,
+                               step_runner=self.run_cancellable_step)
             except Exception as error:
                 self.session.record_event("agent/error", {"message": str(error)})
             self.status = "flushing"
@@ -119,8 +112,7 @@ class Agent:
                 self.failure = error
                 self.status = "failed"
                 self.idle_event.set()
-                raise
-
+                return
             if self.inbox.empty():
                 self.status = "idle"
                 self.idle_event.set()

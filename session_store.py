@@ -1,11 +1,11 @@
 """按 Session ID 和事件位置追加。JSONL 兼容旧的逐行事件文件。"""
 
+from contextlib import closing
 import json
 import os
+from pathlib import Path
 import re
 import sqlite3
-from contextlib import closing
-from pathlib import Path
 from tempfile import NamedTemporaryFile
 from threading import Lock
 from typing import Protocol

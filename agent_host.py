@@ -4,8 +4,8 @@ import asyncio
 from copy import deepcopy
 
 from practice.agent import Agent
-from practice.approval_state import recover_approvals
 from practice.batch import settle
+from practice.approval_state import recover_approvals
 from practice.session import Session
 from practice.session_writer import SessionWriter
 
@@ -16,7 +16,7 @@ class AgentHandle:
     def __init__(self, agent, writer) -> None:
         self.agent = agent
         self.writer = writer
-        self.closing: asyncio.Task | None = None
+        self.closing = None
 
     async def close(self):
         async def finish():

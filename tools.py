@@ -1,8 +1,13 @@
 from __future__ import annotations
 
-from practice.context import Context
+import inspect
+from typing import TYPE_CHECKING
+
 from practice.event_names import TOOLS_CHANGE, TOOLS_EXECUTE
 from practice.tool_schema import validate_arguments
+
+if TYPE_CHECKING:
+    from practice.context import Context
 
 
 class UnknownToolError(KeyError):
@@ -13,7 +18,7 @@ class ToolExecutionError(Exception):
     pass
 
 
-async def execute_tool(ctx: Context, execution: dict):
+async def exceute_tool(ctx: Context, execution: dict):
     async def fallback(data):
         name = data["name"]
         try:
@@ -24,34 +29,26 @@ async def execute_tool(ctx: Context, execution: dict):
         try:
             # 在真正调用 handler 前校验。同一份 schema 也用来声明工具。
             ctx.tools.validate(name, data["args"])
-            print("实际执行工具：", data["name"])
-            return tool_func(**data["args"])
+            value = tool_func(**data["args"])
+            return await value if inspect.isawaitable(value) else value
         except Exception as error:
             raise ToolExecutionError(f"{name}: {error}") from error
 
     return await ctx.waterfall(TOOLS_EXECUTE, execution, fallback)
 
 
-# 兼容仍使用旧拼写的独立练习。
-exceute_tool = execute_tool
-
-
-def multiply(a, b):
-    return a * b
-
-
-def add(a, b):
-    return a + b
-
-
-tools = {"multiply": multiply, "add": add}
+tools = {
+    "multiply": lambda a, b: a * b,
+    "add": lambda a, b: a + b,
+}
 
 
 class ToolRegistry:
     def __init__(self, ctx: Context):
         self.ctx = ctx
-        self._tools: dict[str, dict] = {
-            name: {"handler": handler, "schema": None} for name, handler in tools.items()
+        self._tools = {
+            name: {"handler": handler, "schema": None}
+            for name, handler in tools.items()
         }
 
     def resolve(self, name):
@@ -64,7 +61,9 @@ class ToolRegistry:
 
     def schemas(self):
         return [
-            entry["schema"] for entry in self._tools.values() if entry["schema"] is not None
+            entry["schema"]
+            for entry in self._tools.values()
+            if entry["schema"] is not None
         ]
 
     def register(self, name, handler, *, schema: dict | None = None):

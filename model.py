@@ -1,5 +1,6 @@
 import asyncio
 
+
 TOOL_NAME = "multiply"
 CHUNK_DELAY_SECONDS = 0.5
 REPEAT_TOOL_CALL = False
@@ -9,19 +10,13 @@ async def fake_model_stream(msgs: list[dict]):
     await asyncio.sleep(0.1)
     last_msg = msgs[-1]
 
-    call = {
-        "type": "tool_call",
-        "call_id": f"multiply-{len(msgs)}",
-        "name": TOOL_NAME,
-        "args": {"a": 2, "b": 3},
-    }
     match last_msg["type"]:
         case "user_text":
             await asyncio.sleep(CHUNK_DELAY_SECONDS)
-            yield call
+            yield {"type": "tool_call", "name": TOOL_NAME, "call_id": f"math-{len(msgs)}", "args": {"a": 2, "b": 3}}
         case "tool_result":
             if REPEAT_TOOL_CALL:
-                yield call
+                yield msgs[-2]
                 return
             parts = [
                 "计算结果",
@@ -81,8 +76,7 @@ async def echo_reply(messages: list[dict]) -> dict:
     if text.startswith("echo "):
         return {
             "type": "tool_call",
-            "name": "echo",
-            "call_id": f"echo-{len(messages)}",
+            "name": "echo", "call_id": f"echo-{len(messages)}",
             "args": {"text": text.removeprefix("echo ")},
         }
     return {"type": "text", "text": f"你说的是：{text}"}

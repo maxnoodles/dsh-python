@@ -1,8 +1,9 @@
 from collections import defaultdict
-from collections.abc import Callable
+from typing import Callable
 
 
 class EventBus:
+
     def __init__(self):
         self.listeners = defaultdict(list)
 
@@ -19,9 +20,8 @@ class EventBus:
 
             self.listeners[name].remove(callback)
             active = False
-
         return unsubscribe
 
     def emit(self, name: str, *args, **kwargs):
-        for callback in tuple(self.listeners.get(name, [])):
+        for callback in self.listeners.get(name, []):
             callback(*args, **kwargs)

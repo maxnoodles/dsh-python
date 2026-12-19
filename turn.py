@@ -1,8 +1,7 @@
 import asyncio
-from collections.abc import Callable
 from copy import deepcopy
+from typing import Callable
 
-from practice.batch import execute_batch
 from practice.context import Context
 from practice.event_names import (
     AGENT_REQUEST,
@@ -16,11 +15,16 @@ from practice.event_names import (
     STEERING_MESSAGE,
     STEP_END,
     STEP_START,
+    TOOL_CALL,
+    TOOL_RESULT,
     TURN_END,
     TURN_START,
     USER_MESSAGE,
 )
 from practice.session import Session
+
+from practice.batch import execute_batch
+
 
 MAX_MODEL_STEPS = 12
 
@@ -44,17 +48,11 @@ async def run_step(ctx: Context, session: Session, model):
         reply = await model.respond(request)
     else:
         reply = await model(request["messages"])
-
     reply = await ctx.waterfall(AGENT_STEP_RESULT, reply, default_step_result)
     if reply["type"] == "text":
         session.record_event(ASSISTANT_MESSAGE, deepcopy(reply))
         return {"had_tool_calls": False, "value": reply["text"]}
-    if reply["type"] == "tool_call":
-        calls = [reply]
-    elif reply["type"] == "batch":
-        calls = reply["calls"]
-    else:
-        raise ValueError(f"Unknown reply type: {reply['type']}")
+    calls = [reply] if reply["type"] == "tool_call" else reply["calls"]
     value = await execute_batch(ctx, session, calls)
     return {"had_tool_calls": True, "value": value}
 
@@ -69,7 +67,7 @@ def next_turn_number(session: Session) -> int:
 
 async def run_turn(
     ctx: Context,
-    msg: str,
+    msg: dict,
     session: Session,
     model,
     *,
@@ -86,13 +84,14 @@ async def run_turn(
         },
     )
     ctx.emit(AGENT_TURN_START, turn)
-    reason: dict = {"kind": "completed"}
+    reason = {"kind": "completed"}
 
     try:
         for step in range(1, MAX_MODEL_STEPS + 1):
             ctx.emit(AGENT_STEP_START, turn, step)
             try:
                 session.record_event(STEP_START, {"turn": turn, "step": step})
+
 
                 try:
                     outcome = await step_runner(ctx, session, model)

@@ -17,7 +17,7 @@ class SessionWriter:
         self.store = store
         # 恢复时 session.events 已含旧档案，下一批从它的末尾续写。
         self.offset = len(session.events)
-        self.pending: list[dict] = []
+        self.pending = []
         self.lock = asyncio.Lock()
 
     def record(self, event):
@@ -43,7 +43,9 @@ class SessionWriter:
 
             # 调用被取消时，先等正在写的线程 settle。未确认的批次留作重试。
             commit = asyncio.create_task(
-                asyncio.to_thread(self.store.append, self.session.id, self.offset, batch)
+                asyncio.to_thread(
+                    self.store.append, self.session.id, self.offset, batch
+                )
             )
             try:
                 await asyncio.shield(commit)
