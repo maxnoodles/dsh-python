@@ -18,6 +18,9 @@ def serialize_messages(messages: list[dict]) -> list[dict]:
                         "arguments": json.dumps(message["args"], ensure_ascii=False),
                     },
                 }
+                if wire and "tool_calls" in wire[-1]:
+                    wire[-1]["tool_calls"].append(call)
+                    continue
                 wire.append(
                     {
                         "role": "assistant",
@@ -31,7 +34,7 @@ def serialize_messages(messages: list[dict]) -> list[dict]:
                     {
                         "role": "tool",
                         "tool_call_id": message["call_id"],
-                        "content": message["result"],
+                        "content": str(message["result"]),
                     }
                 )
 
