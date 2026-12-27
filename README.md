@@ -1,8 +1,6 @@
 # dsh-python
 
-用 Python 一步步实现 [DeepSeek Harness（DSH）](https://github.com/deepseek-ai/deepseek-harness) 的核心机制，学习一个 AI Agent 怎样接收消息、调用工具、保存会话，并决定下一步做什么。
-
-这个项目适合熟悉 Python、刚开始接触大语言模型的读者。默认示例用几条确定的规则模拟模型，用真实的 Python 函数执行工具。这样每次运行都能看到相同的决策过程，也可以直接打断点看模型收到了哪些消息。
+用 Python 一步步实现 [DeepSeek Harness（DSH）](https://github.com/deepseek-ai/deepseek-harness) 的核心机制，
 
 ## 跑一次工具调用
 
